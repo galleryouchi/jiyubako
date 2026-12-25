@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6efdf">
+<title>みんなの自由箱｜ぐんだらけ</title>
+<style>
+:root{
+  --paper:#f6efdf; --card:#fffdf7; --ink:#3b2f25; --sub:#75655a;
+  --green:#3f6f3a; --green-dark:#2f562c; --green-pale:#e3ecd3;
+  --soil:#8a5a3a; --line:#dccfb6; --error:#a5341f;
+  --round:"Hiragino Maru Gothic ProN","Zen Maru Gothic","BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+html:has(dialog[open]){overflow:hidden}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 var(--round);
+  padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--soil);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+
+header{padding:28px 0 20px;border-bottom:6px solid var(--soil)}
+.place{margin:0;color:var(--soil);font-size:14px;font-weight:700}
+h1{margin:2px 0 8px;font-size:32px;line-height:1.3;color:var(--green-dark)}
+.lead{margin:0;max-width:34em}
+.latest{margin:14px 0 0;font-size:14px;color:var(--sub)}
+.latest b{color:var(--ink)}
+
+h2{margin:24px 0 10px;font-size:20px}
+.filters{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:4px 16px 12px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:22px;background:var(--card);font-size:15px}
+.filters button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+
+.board{display:grid;gap:18px;align-items:start;margin:4px 0 0;padding:0;list-style:none}
+@media(min-width:680px){.board{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 10px 14px}
+.photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:5px;overflow:hidden;background:var(--green-pale)}
+.photo svg{display:block;width:100%;height:100%}
+.nophoto{display:grid;place-items:center;aspect-ratio:4/2;font-size:52px}
+.body{padding:12px 6px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.tags span{padding:3px 11px;border-radius:14px;background:var(--green-pale);color:var(--green-dark);font-size:14px;font-weight:700}
+.comment{margin:0 0 8px;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:0;color:var(--sub);font-size:14px;overflow-wrap:anywhere}
+.sample{border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px;font-size:12px}
+.empty{padding:36px 16px;text-align:center;color:var(--sub);border:2px dashed var(--line);border-radius:10px}
+
+.dock{position:fixed;inset:auto 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--paper) 30%)}
+.primary{display:block;width:100%;max-width:430px;min-height:60px;margin:0 auto;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:19px;font-weight:700}
+.primary:active{background:var(--green-dark)}
+.primary:disabled{opacity:.55;cursor:default}
+
+dialog{width:100%;max-width:480px;max-height:94vh;max-height:94dvh;margin:auto auto 0;padding:0;border:0;border-radius:20px 20px 0 0;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+@media(min-width:680px){dialog{margin:auto;border-radius:20px}}
+dialog::backdrop{background:rgba(59,47,37,.55)}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:12px 10px 0 20px}
+.dhead h2{margin:0}
+.close{margin-left:auto;width:48px;height:48px;border:0;background:none;font-size:26px;line-height:1}
+form{padding:0 20px}
+fieldset{margin:0 0 20px;padding:0;border:0;min-width:0}
+legend,.label{display:block;margin:0 0 8px;padding:0;font-weight:700}
+.hint{font-weight:400;font-size:14px;color:var(--sub)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick label{display:grid;place-items:center;min-height:84px;padding:8px;border:2px dashed var(--soil);border-radius:12px;background:var(--paper);text-align:center;font-size:15px;font-weight:700;line-height:1.4;cursor:pointer}
+.pick label span{display:block;font-size:27px}
+.pick label:focus-within{outline:3px solid var(--soil);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#preview{position:relative;margin-bottom:10px}
+#preview img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px}
+#preview button{position:absolute;right:8px;top:8px;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:rgba(59,47,37,.85);color:#fff;font-size:14px}
+.stamps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stamps label{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;font-size:15px;line-height:1.3;cursor:pointer}
+.stamps label:last-child{grid-column:1/-1}
+.stamps span{font-size:25px}
+.stamps label:has(:checked){border-color:var(--green);background:var(--green-pale);font-weight:700}
+.stamps label:has(:focus-visible){outline:3px solid var(--soil);outline-offset:2px}
+.text{display:block;width:100%;margin-bottom:20px;padding:12px;border:1.5px solid #a99a83;border-radius:10px;background:#fff;font-size:16px}
+textarea.text{min-height:88px;resize:vertical}
+.send{position:sticky;bottom:0;margin:0 -20px;padding:10px 20px calc(16px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.error{margin:0 0 8px;color:var(--error);font-weight:700;font-size:15px}
+#thanks{padding:8px 24px calc(28px + env(safe-area-inset-bottom));text-align:center}
+#thanks .sprout{font-size:72px;line-height:1.2;animation:grow .7s cubic-bezier(.2,.9,.3,1) both;transform-origin:50% 100%}
+#thanks h2:focus{outline:none}
+#thanks h2{margin:8px 0;font-size:23px}
+#thanks p{margin:0 0 24px;font-size:17px}
+#thanks strong{color:var(--green-dark);font-size:30px}
+@keyframes grow{from{transform:scale(.1)}}
+@media(prefers-reduced-motion:reduce){#thanks .sprout{animation:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <p class="place">東かがわ市引田・ぐんだらけの軒先</p>
+  <h1>みんなの自由箱</h1>
+  <p class="lead">ここの野菜は、通りすがりのみなさんに見守られて育っています。今日の様子を1枚、残していきませんか。</p>
+  <p class="latest" id="latest"></p>
+</div></header>
+
+<main class="wrap">
+  <h2>みんなの観察ボード</h2>
+  <div class="filters" id="filters" role="group" aria-label="状態で絞り込む"></div>
+  <ul class="board" id="board"></ul>
+  <p class="empty" id="empty" hidden></p>
+</main>
+
+<div class="dock"><button class="primary" id="open" type="button">📷 今日の様子を投稿する</button></div>
+
+<dialog id="dialog" aria-labelledby="dtitle">
+  <div class="dhead"><h2 id="dtitle">今日の観察</h2><button class="close" id="close" type="button" aria-label="閉じる">×</button></div>
+  <form id="form" novalidate>
+    <fieldset>
+      <legend>今日の1枚</legend>
+      <div id="preview" hidden><img alt="選んだ写真"><button type="button" id="removePhoto">写真を外す</button></div>
+      <div class="pick" id="pick">
+        <label><div><span>📷</span>カメラで撮る</div><input class="vh" type="file" accept="image/*" capture="environment"></label>
+        <label><div><span>🖼️</span>アルバムから選ぶ</div><input class="vh" type="file" accept="image/*"></label>
+      </div>
+      <p class="hint" style="margin:8px 0 0">人の顔や車のナンバーが写らないようにお願いします。</p>
+    </fieldset>
+    <fieldset>
+      <legend>今の状態 <span class="hint">いくつでも</span></legend>
+      <div class="stamps" id="stamps"></div>
+    </fieldset>
+    <label class="label" for="nickname">ニックネーム <span class="hint">なくてもOK</span></label>
+    <input class="text" id="nickname" maxlength="20" autocomplete="off" placeholder="通りすがりの見守り隊">
+    <label class="label" for="comment">ひとこと日記 <span class="hint">なくてもOK</span></label>
+    <textarea class="text" id="comment" maxlength="140" placeholder="葉っぱがつやつやしていました"></textarea>
+    <div class="send">
+      <p class="review hint" style="margin:0 0 8px" hidden>投稿は、確認のあと公開されます。</p>
+      <p class="error" id="error" role="alert" hidden></p>
+      <button class="primary" id="submit" type="submit">投稿する</button>
+    </div>
+  </form>
+  <div id="thanks" hidden>
+    <div class="sprout" aria-hidden="true">🌱</div>
+    <h2 id="thanksTitle" tabindex="-1">観察ありがとうございます！</h2>
+    <p>あなたは <strong id="number"></strong> 人目の見守り隊です</p>
+    <p class="review" hidden>投稿は、確認のあとボードに載ります。</p>
+    <button class="primary" id="done" type="button">みんなのボードを見る</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/* ===== 設定 ===== */
+// スプレッドシート連携の受付URL。空のときは、この端末の中だけに保存する試作版として動く
+const GAS_URL = "https://script.google.com/macros/s/AKfycbylxsxQNnC-VJOHQBwvakVR56Ud_6b2_rNqV8BWjgFtSEhziPv_FdGKLiiFHQYJd4w6/exec";
+const STORAGE_KEY = "gundarake-posts-v1";
+const DEFAULT_NAME = "通りすがりの見守り隊";
+const STAMPS = [
+  { id: "genki", icon: "🌱", label: "元気" },
+  { id: "mizu",  icon: "💧", label: "水ほしいかも" },
+  { id: "mushi", icon: "🐛", label: "虫がいる！" },
+  { id: "ookii", icon: "☀️", label: "大きくなった" },
+  { id: "tabe",  icon: "😋", label: "そろそろ食べ頃？" }
+];
+
+/* ===== 見本データ（連携後は表示しない） ===== */
+const scene = (sky, plant) => `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect width="400" height="300" fill="${sky}"/><path d="M0 205h400v95H0z" fill="#d8c3a0"/>${plant}
+  <path d="M88 212h224l-18 72H106z" fill="#a8683f"/><path d="M78 196h244v24H78z" fill="#bd7b4e"/></svg>`;
+const leaf = (x, y, r, s, c) => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 0C-34-22-30-72 0-98 30-72 34-22 0 0z" fill="${c}"/>`;
+const ago = h => new Date(Date.now() - h * 3600e3).toISOString();
+const SAMPLES = [
+  { id: "s1", createdAt: ago(3), stamps: ["mizu"], nickname: "散歩の途中", comment: "土がかわいて、葉っぱが少し下を向いていました。",
+    art: scene("#f3e3bd", leaf(170,198,-78,1,"#8f9d4d") + leaf(200,198,-28,.9,"#a3ab5a") + leaf(215,198,42,.95,"#8f9d4d") + leaf(232,198,82,1,"#a3ab5a")) },
+  { id: "s2", createdAt: ago(22), stamps: ["genki", "ookii"], nickname: "", comment: "先週より背がのびてる！",
+    art: scene("#d5e6e4", leaf(165,200,-48,1.25,"#4f8a45") + leaf(235,200,48,1.25,"#4f8a45") + leaf(185,200,-18,1.6,"#6aa556") + leaf(217,200,20,1.55,"#5b984c")) },
+  { id: "s3", createdAt: ago(50), stamps: ["mushi"], nickname: "引田のばあば", comment: "葉の裏に青虫さんがおったよ。",
+    art: scene("#e6ead0", leaf(160,200,-42,1.4,"#5b984c") + leaf(240,200,42,1.4,"#5b984c") + leaf(200,200,0,1.75,"#74ab5b") +
+      `<g fill="#e6ead0"><circle cx="216" cy="92" r="9"/><circle cx="186" cy="68" r="6"/></g><g fill="#b9cf3f"><circle cx="180" cy="132" r="10"/><circle cx="194" cy="127" r="10"/><circle cx="208" cy="132" r="10"/><circle cx="222" cy="128" r="11"/></g><circle cx="226" cy="125" r="2.5" fill="#3b2f25"/>`) },
+  { id: "s4", createdAt: ago(98), stamps: ["tabe", "genki"], nickname: "旅の人", comment: "大根の頭が見えています。食べ頃でしょうか？",
+    art: scene("#f0dfd0", leaf(178,160,-52,1.1,"#4f8a45") + leaf(222,160,52,1.1,"#4f8a45") + leaf(200,160,0,1.4,"#6aa556") +
+      `<path d="M160 200v-26q0-24 40-24t40 24v26z" fill="#fbfaf0"/><path d="M160 178v-4q0-24 40-24t40 24v4q-40 12-80 0z" fill="#c9dba2"/>`) }
+];
+
+/* ===== データの読み書き（GAS_URL があればスプレッドシート、なければこの端末） ===== */
+async function callGas(query, options) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 40000);
+  try {
+    const res = await fetch(GAS_URL + query, { ...options, signal: stop.signal });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "failed");
+    return data;
+  } finally { clearTimeout(timer); }
+}
+async function loadPosts() {
+  if (GAS_URL) return (await callGas("")).posts;
+  const posts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  return Array.isArray(posts) ? posts : [];
+}
+/** 投稿を1件保存し、何人目の投稿かを返す。失敗したときは例外を投げる。 */
+async function savePost(post) {
+  // 見出し（Content-Type）を付けないのは、GAS が事前確認の通信に対応していないため
+  if (GAS_URL) return (await callGas("", { method: "POST", body: JSON.stringify(post) })).number;
+  const posts = [post, ...await loadPosts()];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+  return posts.length;
+}
+const photos = new Map();   // 一度読んだ写真は、絞り込みのたびに取り直さない
+function loadPhoto(id) {
+  if (!photos.has(id)) {
+    const job = callGas("?photo=" + encodeURIComponent(id)).then(d => d.photo);
+    job.catch(() => photos.delete(id));
+    photos.set(id, job);
+  }
+  return photos.get(id);
+}
+
+/* ===== 画面 ===== */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;   // 投稿文は必ず文字として扱う
+  return e;
+};
+const stampOf = id => STAMPS.find(s => s.id === id);
+const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+let filter = "all", photo = "", photoJob = 0, saved = [], state = "loading", postId = newId();
+
+// 写真は、カードが画面に近づいたときに読み込む
+const watcher = new IntersectionObserver(items => items.forEach(async i => {
+  if (!i.isIntersecting) return;
+  const img = i.target; watcher.unobserve(img);
+  try { img.src = await loadPhoto(img.dataset.id); img.alt = "投稿された野菜の写真"; }
+  catch { img.alt = "写真を読み込めませんでした"; }
+}), { rootMargin: "300px" });
+
+function when(iso) {
+  const d = new Date(iso), min = Math.floor((Date.now() - d) / 60000);
+  if (min < 1) return "たった今";
+  if (min < 60) return `${min}分前`;
+  if (min < 1440) return `${Math.floor(min / 60)}時間前`;
+  return `${Math.floor(min / 1440)}日前`;
+}
+const dateText = iso => new Date(iso).toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
+
+function card(post) {
+  const li = el("li", "card"), stamps = post.stamps.map(stampOf).filter(Boolean);
+  if (post.hasPhoto) {
+    const img = el("img", "photo"); img.alt = "写真を読み込み中"; img.dataset.id = post.id;
+    watcher.observe(img); li.append(img);
+  } else if (post.photo) {
+    const img = el("img", "photo");
+    img.src = post.photo; img.alt = "投稿された野菜の写真"; img.loading = "lazy";
+    li.append(img);
+  } else if (post.art) {
+    const art = el("div", "photo"); art.innerHTML = post.art; li.append(art);   // 見本の絵だけ
+  } else {
+    const box = el("div", "photo nophoto", stamps.map(s => s.icon).join(" "));
+    box.setAttribute("aria-hidden", "true"); li.append(box);
+  }
+  const body = el("div", "body");
+  if (stamps.length) {
+    const tags = el("p", "tags");
+    stamps.forEach(s => tags.append(el("span", "", `${s.icon} ${s.label}`)));
+    body.append(tags);
+  }
+  if (post.comment) body.append(el("p", "comment", post.comment));
+  const meta = el("p", "meta"), name = el("span", "", post.nickname || DEFAULT_NAME);
+  if (post.art) name.append(el("span", "sample", "見本"));
+  const time = el("time", "", dateText(post.createdAt)); time.dateTime = post.createdAt;
+  meta.append(name, time); body.append(meta); li.append(body);
+  return li;
+}
+
+async function refresh() {
+  try { saved = await loadPosts(); state = "ready"; }
+  catch (e) { console.error(e); state = "error"; }
+  render();
+}
+function render() {
+  const all = [...saved, ...(GAS_URL ? [] : SAMPLES)].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const shown = filter === "all" ? all : all.filter(p => p.stamps.includes(filter));
+  $("board").replaceChildren(...shown.map(card));
+  $("empty").hidden = shown.length > 0;
+  $("empty").textContent = GAS_URL && !all.length && state === "loading" ? "観察を読み込んでいます…"
+    : GAS_URL && !all.length && state === "error" ? "観察を読み込めませんでした。電波のよい場所で、ページを開き直してください。"
+    : filter === "all" ? "まだ観察がありません。最初の1枚をお願いします。" : `「${stampOf(filter).label}」の観察はまだありません。`;
+  $("latest").replaceChildren();
+  if (all.length) {
+    const s = all[0].stamps.map(stampOf).filter(Boolean).map(x => `${x.icon}${x.label}`).join(" ");
+    $("latest").append("いちばん新しい観察：", el("b", "", when(all[0].createdAt) + (s ? `　${s}` : "")));
+  }
+  document.querySelectorAll("#filters button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === filter));
+}
+
+[{ id: "all", icon: "", label: "すべて" }, ...STAMPS].forEach(s => {
+  const b = el("button", "", `${s.icon} ${s.label}`.trim());
+  b.type = "button"; b.dataset.id = s.id;
+  b.onclick = () => { filter = s.id; render(); };
+  $("filters").append(b);
+});
+STAMPS.forEach(s => {
+  const l = el("label"), i = el("input", "vh");
+  i.type = "checkbox"; i.name = "stamp"; i.value = s.id;
+  l.append(i, el("span", "", s.icon), s.label);
+  $("stamps").append(l);
+});
+
+/* ===== 写真：小さくしてから保存（撮影場所などの付加情報もここで消える） ===== */
+function shrink(file, max = 900) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.7));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("photo")); };
+    img.src = url;
+  });
+}
+function setPhoto(data) {
+  photo = data;
+  $("preview").hidden = !data; $("pick").hidden = !!data;
+  if (data) $("preview").querySelector("img").src = data;
+}
+function showError(text) { $("error").textContent = text; $("error").hidden = !text; }
+
+document.querySelectorAll("#pick input").forEach(input => input.onchange = async () => {
+  const file = input.files[0];
+  if (!file) return;
+  const job = ++photoJob;
+  showError(""); $("submit").disabled = true; $("submit").textContent = "写真を準備中…";
+  try { const data = await shrink(file); if (job === photoJob) setPhoto(data); }
+  catch { if (job === photoJob) showError("この写真は読み込めませんでした。別の写真を選んでください。"); }
+  if (job === photoJob) { $("submit").disabled = false; $("submit").textContent = "投稿する"; }
+  input.value = "";
+});
+$("removePhoto").onclick = () => setPhoto("");
+
+/* ===== 投稿 ===== */
+$("open").onclick = () => {
+  $("form").hidden = false; $("thanks").hidden = true; $("dtitle").hidden = false;
+  showError(""); $("dialog").showModal(); $("dialog").scrollTop = 0;
+};
+$("close").onclick = $("done").onclick = () => $("dialog").close();
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  if ($("submit").disabled) return;
+  const stamps = [...document.querySelectorAll("[name=stamp]:checked")].map(i => i.value);
+  if (!photo && !stamps.length) return showError("写真かスタンプのどちらかを選んでください。");
+  showError(""); $("submit").disabled = true; $("submit").textContent = "送っています…";
+  try {
+    const n = await savePost({
+      id: postId,   // 送り直しても同じ番号なので、二重に記録されない
+      createdAt: new Date().toISOString(),
+      stamps, photo,
+      nickname: $("nickname").value.trim() || DEFAULT_NAME,
+      comment: $("comment").value.trim()
+    });
+    postId = newId(); $("form").reset(); setPhoto(""); filter = "all";
+    if (GAS_URL) render(); else await refresh();
+    $("number").textContent = n;
+    $("form").hidden = true; $("dtitle").hidden = true; $("thanks").hidden = false;
+    $("dialog").scrollTop = 0; $("thanksTitle").focus({ preventScroll: true }); window.scrollTo(0, 0);
+  } catch (err) {
+    console.error(err);
+    showError(err && err.name === "QuotaExceededError"
+      ? "この端末の保存場所がいっぱいです。写真を外すと投稿できることがあります。"
+      : err && err.message === "busy" ? "今日の受付はいっぱいになりました。また明日お願いします。"
+      : "送れませんでした。入力はそのまま残っています。もう一度お試しください。");
+  } finally { $("submit").disabled = false; $("submit").textContent = "投稿する"; }
+};
+document.querySelectorAll(".review").forEach(p => p.hidden = !GAS_URL);
+render();
+refresh();
+</script>
+</body>
+</html>
